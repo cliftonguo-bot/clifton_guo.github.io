@@ -1,0 +1,7 @@
+.profile img {
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+    filter: none !important;
+    opacity: 1 !important;
+}

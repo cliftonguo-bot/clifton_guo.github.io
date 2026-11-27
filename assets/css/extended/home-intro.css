@@ -1,0 +1,146 @@
+/* Personal homepage */
+
+.personal-home {
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+/* Profile section */
+
+.personal-home .profile {
+    min-height: 0;
+    padding: 45px 0 32px;
+}
+
+.personal-home .profile h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 38px;
+    font-weight: 500;
+    letter-spacing: 0.025em;
+}
+
+.profile img {
+    filter: none !important;
+    opacity: 1 !important;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* Personal introduction */
+
+.home-introduction {
+    border-top: 1px solid var(--border);
+    padding: 32px 0;
+    font-size: 17px;
+    line-height: 1.95;
+    letter-spacing: 0.025em;
+    text-align: left;
+}
+
+.home-introduction h2 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 24px;
+    line-height: 1.6;
+}
+
+.home-introduction p {
+    margin: 0 0 22px;
+}
+
+.home-introduction strong {
+    font-weight: 600;
+}
+
+.home-introduction blockquote {
+    margin: 28px 0;
+    padding: 4px 0 4px 20px;
+    border-left: 2px solid var(--secondary);
+}
+
+.home-introduction blockquote p {
+    margin-bottom: 8px;
+    color: var(--secondary);
+}
+
+.home-introduction blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+/* Research categories */
+
+.home-research {
+    border-top: 1px solid var(--border);
+    padding: 32px 0 45px;
+}
+
+.home-research h2 {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: 500;
+    margin-bottom: 22px;
+}
+
+.research-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.research-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: transform 0.2s ease,
+                background-color 0.2s ease;
+}
+
+.research-card:hover {
+    transform: translateY(-3px);
+    background-color: var(--entry);
+}
+
+.research-card span {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.research-card small {
+    color: var(--secondary);
+    font-size: 13px;
+}
+
+/* Mobile adaptation */
+
+@media (max-width: 600px) {
+    .personal-home .profile {
+        padding: 28px 0 20px;
+    }
+
+    .personal-home .profile h1 {
+        font-size: 30px;
+    }
+
+    .home-introduction {
+        font-size: 16px;
+        line-height: 1.9;
+    }
+
+    .research-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .research-card {
+        transition: none;
+    }
+
+    .research-card:hover {
+        transform: none;
+    }
+}

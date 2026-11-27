@@ -1,0 +1,228 @@
+
+/* =====================================
+   LekKuan Guo — Academic Editorial
+   Version 1.0
+   ===================================== */
+
+/* 01. Design tokens */
+
+:root {
+    --theme: #faf9f6;
+    --entry: #ffffff;
+    --primary: #242424;
+    --secondary: #747a80;
+    --tertiary: #eeede8;
+    --content: #303030;
+    --border: #deddd7;
+    --academic-accent: #294b63;
+
+    --nav-width: 1080px;
+    --main-width: 760px;
+
+    --serif-font: Georgia, "Songti SC",
+        "Noto Serif CJK SC", serif;
+}
+
+.dark,
+[data-theme="dark"] {
+    --theme: #1d2023;
+    --entry: #25282c;
+    --primary: #e8e7e3;
+    --secondary: #a1a7ad;
+    --tertiary: #30353a;
+    --content: #d6d6d3;
+    --border: #383d42;
+    --academic-accent: #a0bdcf;
+}
+
+/* Follow system preference when applicable */
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        --academic-accent: #a0bdcf;
+    }
+}
+
+/* 02. Global typography */
+
+body {
+    font-family: -apple-system,
+        BlinkMacSystemFont,
+        "PingFang SC",
+        "Helvetica Neue",
+        sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* 03. Navigation */
+
+.logo a {
+    font-family: var(--serif-font);
+    font-weight: 600;
+    font-size: 25px;
+    letter-spacing: -0.02em;
+}
+
+#menu a {
+    font-size: 15px;
+    font-weight: 400;
+}
+
+#menu a:hover {
+    color: var(--academic-accent);
+}
+
+/* 04. Homepage */
+
+.personal-home {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.main .personal-home .profile {
+    min-height: 0;
+    padding: 32px 0 36px;
+}
+
+.personal-home .profile h1 {
+    font-family: var(--serif-font);
+    font-size: 42px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+}
+
+.personal-home .profile_inner > span {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 19px;
+    letter-spacing: 0;
+    color: var(--secondary);
+}
+
+/* Preserve natural portrait colors */
+
+.profile img {
+    filter: none !important;
+    opacity: 1 !important;
+    object-fit: cover;
+}
+
+/* 05. Minimal buttons */
+
+.personal-home .profile .button {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--academic-accent);
+    font-size: 14px;
+}
+
+.personal-home .profile .button:hover {
+    border-color: var(--academic-accent);
+    background: var(--entry);
+}
+
+/* 06. Editorial introduction */
+
+.personal-home .home-introduction {
+    font-size: 16px;
+    line-height: 1.95;
+    letter-spacing: 0.015em;
+    padding: 32px 0 24px;
+    color: var(--content);
+}
+
+.home-introduction h2 {
+    font-family: var(--serif-font);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 24px;
+}
+
+.home-introduction p {
+    margin-bottom: 20px;
+}
+
+.home-introduction blockquote {
+    border-left: 2px solid var(--academic-accent);
+    padding-left: 20px;
+    margin: 30px 0;
+}
+
+/* 07. Research cards */
+
+.home-research h2 {
+    font-family: var(--serif-font);
+    font-size: 27px;
+    font-weight: 500;
+}
+
+.research-card {
+    border-radius: 3px;
+    padding: 18px 20px;
+}
+
+.research-card:hover {
+    border-color: var(--academic-accent);
+}
+
+/* 08. Article typography */
+
+.post-title {
+    font-family: var(--serif-font);
+    font-size: 34px;
+    font-weight: 600;
+}
+
+.post-content {
+    font-size: 17px;
+    line-height: 1.95;
+}
+
+.post-content h2,
+.post-content h3 {
+    font-family: var(--serif-font);
+}
+
+.post-content a {
+    color: var(--academic-accent);
+}
+
+.post-entry {
+    border-radius: 4px;
+}
+
+/* 09. Footer */
+
+.footer {
+    font-size: 12px;
+    letter-spacing: 0.025em;
+}
+
+/* 10. Responsive layout */
+
+@media (max-width: 600px) {
+
+    .personal-home .profile h1 {
+        font-size: 32px;
+    }
+
+    .home-introduction h2 {
+        font-size: 23px;
+    }
+
+    .post-title {
+        font-size: 28px;
+    }
+
+    .personal-home .home-introduction,
+    .post-content {
+        font-size: 16px;
+    }
+
+    .personal-home .profile_inner > span {
+        font-size: 17px;
+    }
+}

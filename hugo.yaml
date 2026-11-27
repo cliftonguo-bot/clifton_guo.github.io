@@ -1,0 +1,213 @@
+baseURL: https://cliftonguo-bot.github.io/clifton_guo.github.io/
+title: LekKuan Guo(LekKuan Guo)
+theme: PaperMod
+
+defaultContentLanguage: zh
+defaultContentLanguageInSubdir: false
+hasCJKLanguage: true
+
+enableRobotsTXT: true
+buildDrafts: false
+buildFuture: false
+enableEmoji: true
+
+pagination:
+  pagerSize: 10
+
+taxonomies:
+  category: categories
+  tag: tags
+
+outputs:
+  home:
+    - HTML
+    - RSS
+    - JSON
+
+sitemap:
+  changefreq: monthly
+  filename: sitemap.xml
+  priority: 0.5
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: false
+  highlight:
+    noClasses: false
+    guessSyntax: true
+    lineNos: false
+
+params:
+  description: 独立研究者的公开笔记本。
+  author: LekKuan Guo
+  defaultTheme: auto
+  disableThemeToggle: false
+  disableLangToggle: false
+  displayFullLangName: true
+  disableSpecial1stPost: true
+  disableScrollToTop: false
+  ShowReadingTime: true
+  ShowWordCount: true
+  ShowShareButtons: false
+  ShowPostNavLinks: true
+  ShowBreadCrumbs: true
+  ShowCodeCopyButtons: true
+  ShowRssButtonInSectionTermList: true
+  ShowAllPagesInArchive: true
+  ShowPageNums: true
+  ShowToc: true
+  TocOpen: false
+  comments: false
+  DateFormat: "2006-01-02"
+  mainSections:
+    - posts
+  keywords:
+    - LekKuan Guo
+    - economics
+    - investment
+    - industry
+    - artificial intelligence
+  label:
+    text: LekKuan Guo
+  assets:
+    favicon: /favicon.svg
+    favicon16x16: /favicon.svg
+    favicon32x32: /favicon.svg
+    apple_touch_icon: /favicon.svg
+    safari_pinned_tab: /favicon.svg
+    theme_color: "#1e1e1e"
+    msapplication_TileColor: "#1e1e1e"
+  cover:
+    responsiveImages: true
+    linkFullImages: false
+  fuseOpts:
+    isCaseSensitive: false
+    shouldSort: true
+    location: 0
+    threshold: 0.3
+    minMatchCharLength: 1
+    keys:
+      - title
+      - summary
+      - content
+  socialIcons:
+    - name: github
+      title: GitHub
+      url: https://github.com/cliftonguo-bot
+    - name: rss
+      title: RSS
+      url: https://cliftonguo-bot.github.io/clifton_guo.github.io/index.xml
+  footer:
+    text: Thinking in a Changing World.
+  schema:
+    publisherType: Person
+  # 邮箱、LinkedIn、X 等确定后再追加到 socialIcons，不要先放空链接。
+  # 示例：
+  # - name: email
+  #   title: Email
+  #   url: mailto:you@example.com
+
+languages:
+  zh:
+    locale: zh-CN
+    label: 中文
+    weight: 1
+    title: LekKuan Guo
+    contentDir: content/zh
+    params:
+      description: 独立研究者的公开笔记本。关注经济、产业、投资与技术变迁中的可检验问题。
+      profileMode:
+        enabled: true
+        title: LekKuan Guo
+        subtitle: Thinking in a Changing World.
+        imageUrl: images/profile.jpg
+        imageTitle: LekKuan Guo
+        imageWidth: 148
+        imageHeight: 148
+        buttons:
+          - name: 阅读文章
+            url: posts/
+          - name: 关于我
+            url: about/
+    menu:
+      main:
+        - identifier: home
+          name: 首页
+          pageRef: /
+          weight: 10
+        - identifier: posts
+          name: 文章
+          pageRef: /posts
+          weight: 20
+        - identifier: categories
+          name: 分类
+          pageRef: /categories
+          weight: 30
+        - identifier: tags
+          name: 标签
+          pageRef: /tags
+          weight: 40
+        - identifier: archives
+          name: 归档
+          pageRef: /archives
+          weight: 50
+        - identifier: search
+          name: 搜索
+          pageRef: /search
+          weight: 60
+        - identifier: about
+          name: 关于我
+          pageRef: /about
+          weight: 70
+  en:
+    locale: en-US
+    label: English
+    weight: 2
+    title: LekKuan Guo
+    contentDir: content/en
+    params:
+      description: Public notes by an independent researcher.
+      profileMode:
+        enabled: true
+        title: LekKuan Guo(LekKuan Guo)
+        subtitle: Thinking in a Changing World.
+        imageUrl: images/profile.jpg
+        imageTitle: LekKuan Guo
+        imageWidth: 148
+        imageHeight: 148
+        buttons:
+          - name: Articles
+            url: posts/
+          - name: About
+            url: about/
+    menu:
+      main:
+        - identifier: home
+          name: Home
+          pageRef: /
+          weight: 10
+        - identifier: posts
+          name: Articles
+          pageRef: /posts
+          weight: 20
+        - identifier: categories
+          name: Categories
+          pageRef: /categories
+          weight: 30
+        - identifier: tags
+          name: Tags
+          pageRef: /tags
+          weight: 40
+        - identifier: archives
+          name: Archive
+          pageRef: /archives
+          weight: 50
+        - identifier: search
+          name: Search
+          pageRef: /search
+          weight: 60
+        - identifier: about
+          name: About
+          pageRef: /about
+          weight: 70
