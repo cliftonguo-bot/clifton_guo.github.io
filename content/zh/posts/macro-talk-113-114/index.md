@@ -4,7 +4,7 @@ title: "宏观漫谈 113–114 期听后笔记"
 date: 2026-11-29
 author: "LekKuan Guo"
 description: "从全球流动性与 AI 融资，到中国的风险化解、金融开放和产业创新。"
-categories: ["投资"]
+categories: ["投资学习笔记"]
 tags:
   - 宏观经济
   - 全球流动性
