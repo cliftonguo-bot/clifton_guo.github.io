@@ -3,7 +3,7 @@ title: "宏大叙事还重要吗？"
 date: 2026-12-04
 draft: false
 categories:
-  - essays
+  - "个人随笔"
 tags:
   - 宏大叙事
   - 个人成长
