@@ -1,0 +1,3 @@
+Google LiteRT.js core and wasm-utils 2.6.0, Apache-2.0. Import path for wasm-utils adjusted for vendoring.
+Google MediaPipe Pose Lite and EfficientDet Lite0 distributed by ptmaker-vision-models 1.1.0, Apache-2.0.
+https://ai.google.dev/edge/mediapipe/solutions/vision
