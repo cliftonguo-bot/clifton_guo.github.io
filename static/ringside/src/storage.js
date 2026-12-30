@@ -1,3 +1,4 @@
+import { mark, merge, fileId, valueOf, checkChange } from "./replica.js";
 // IndexedDB keeps the media as blobs instead of encoding them into the journal.
 // A revision check prevents stale tabs from overwriting a newer entry.
 let connection;
@@ -35,7 +36,13 @@ export async function readLogs(start) {
       logs = Object.fromEntries(all.result.map(({ key, data }) => [key, data]));
       if (!logs.profile) {
         logs.profile = { start, rev: 0 };
-        days.add({ key: "profile", data: logs.profile });
+      }
+      for (const [key, row] of Object.entries(logs)) {
+        if (!row._t) {
+          const data = mark(key, {}, row, true);
+          logs[key] = data;
+          days.put({ key, data });
+        }
       }
     };
     tx.oncomplete = () => resolve(logs);
@@ -67,7 +74,8 @@ export async function commit(key, rev, data, id, file, remove) {
       try {
         if (file) files.add(file.slice(0, file.size, file.type), id);
         if (remove) files.delete(remove);
-        days.put({ key, data: { ...data, rev: rev + 1 } });
+        const updated = mark(key, current.result?.data || {}, data);
+        days.put({ key, data: { ...updated, rev: rev + 1 } });
       } catch (err) {
         error = err;
         tx.abort();
@@ -76,5 +84,39 @@ export async function commit(key, rev, data, id, file, remove) {
     tx.oncomplete = () => resolve(rev + 1);
     tx.onabort = () =>
       reject(error || tx.error || new Error("本机保存失败，请检查可用空间"));
+  });
+}
+
+// Apply a complete remote edit and its media atomically. Re-read the local
+// version in this transaction in case a form was saved during the transfer.
+export async function applyChange(change, file) {
+  checkChange(change);
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["days", "files"], "readwrite");
+    const days = tx.objectStore("days"),
+      files = tx.objectStore("files");
+    let changed = false,
+      error;
+    const req = days.get(change.key);
+    req.onsuccess = () => {
+      try {
+        const old = req.result?.data || {},
+          next = merge(old, change);
+        if (!next) return;
+        const id = fileId(change.slot, change.value);
+        const prior = fileId(change.slot, valueOf(old, change.slot));
+        if (id && !file) throw Error("缺少关联文件");
+        if (id) files.put(file, id);
+        if (prior && prior !== id) files.delete(prior);
+        days.put({ key: change.key, data: next });
+        changed = true;
+      } catch (e) {
+        error = e;
+        tx.abort();
+      }
+    };
+    tx.oncomplete = () => resolve(changed);
+    tx.onabort = () => reject(error || tx.error || new Error("同步保存失败"));
   });
 }

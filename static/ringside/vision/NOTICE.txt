@@ -1,3 +1,14 @@
 Google LiteRT.js core and wasm-utils 2.6.0, Apache-2.0. Import path for wasm-utils adjusted for vendoring.
 Google MediaPipe Pose Lite and EfficientDet Lite0 distributed by ptmaker-vision-models 1.1.0, Apache-2.0.
 https://ai.google.dev/edge/mediapipe/solutions/vision
+
+Meal recognition assets in vision/meal:
+OpenAI CLIP ViT-B/32, quantized ONNX conversion by Xenova, MIT.
+https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523
+clip-00 through clip-08 form the unmodified vision_model_quantized.onnx in order.
+SHA-256 583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299
+labels.f32 contains embeddings computed from menu JS text prompts only.
+See licenses/clip-LICENSE for the license.
+ONNX Runtime Web 1.22.0 wasm distribution by Microsoft, MIT.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+See licenses/ort-LICENSE and licenses/ort-ThirdPartyNotices.txt.

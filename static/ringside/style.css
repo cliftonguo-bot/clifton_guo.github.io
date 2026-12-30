@@ -212,24 +212,24 @@ nav button.active:after {
 .user {
   gap: 17px;
 }
-.user button + button {
+.user > button + button {
   gap: 10px;
 }
-.user button + button:before {
+.user > button + button:before {
   content: "";
   height: 22px;
   width: 1px;
   background: #e0e1e4;
   margin-right: 7px;
 }
-.user b {
+.user > button b {
   font-size: 0.9rem;
   max-width: 96px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.user span {
+.user > button span {
   border-radius: 50%;
   color: white;
   background: #23262b;
@@ -239,7 +239,7 @@ nav button.active:after {
   place-items: center;
   font-weight: 650;
 }
-.user button + button svg {
+.user > button + button svg {
   color: var(--muted);
   width: 15px;
 }
@@ -1099,9 +1099,9 @@ dialog > .error {
   .user {
     gap: 8px;
   }
-  .user button + button:before,
-  .user b,
-  .user button + button svg {
+  .user > button + button:before,
+  .user > button b,
+  .user > button + button svg {
     display: none;
   }
   nav {
@@ -1240,10 +1240,10 @@ dialog > .error {
   nav button.active:after {
     display: none;
   }
-  .user b {
+  .user > button b {
     display: block;
   }
-  .user span {
+  .user > button span {
     width: 31px;
     height: 31px;
   }
@@ -1553,4 +1553,142 @@ dialog > .error {
 .sitefoot a:hover {
   text-decoration: underline;
   color: var(--ink);
+}
+.syncwrap {
+  display: flex;
+  align-items: center;
+}
+.syncpill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9px;
+  gap: 7px;
+  color: #58606b;
+  background: #f4f5f6;
+  padding: 9px 11px;
+}
+.syncpill i {
+  font-size: 13px;
+  font-weight: 550;
+  font-style: normal;
+  white-space: nowrap;
+}
+.syncpill svg {
+  width: 16px;
+  height: 16px;
+}
+.syncpill:hover {
+  background: #e9ecef;
+}
+.syncpill.linked {
+  background: #eff8f1;
+  color: #24724a;
+}
+.syncbody {
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.syncbody p {
+  margin: 0;
+}
+.syncbody small {
+  display: block;
+  line-height: 1.7;
+}
+.syncbody input {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  background: #fafafa;
+  width: 100%;
+}
+.syncIntro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.syncIntro > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--red);
+  flex-shrink: 0;
+}
+.syncIntro b {
+  font-size: 1.06rem;
+}
+.pairqr {
+  width: min(230px, 90%);
+  height: auto;
+  align-self: center;
+  image-rendering: pixelated;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.estimation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 17px 16px;
+  background: #f6f8fa;
+  border-radius: 14px;
+}
+.estimation strong {
+  font-size: 1.38rem;
+  letter-spacing: -0.03em;
+}
+.estimation b {
+  font-size: 0.88rem;
+}
+.estimation .row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.estimation summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: #575e64;
+  margin: 3px 0 6px;
+}
+.mealinputs {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.mealinputs:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 1150px) and (min-width: 821px) {
+  .syncpill i {
+    display: none;
+  }
+  .user {
+    gap: 7px;
+  }
+}
+@media (max-width: 580px) {
+  .user {
+    gap: 6px;
+  }
+  .user > button b,
+  .user > button + button svg {
+    display: none;
+  }
+  .syncpill {
+    padding: 9px 8px;
+    gap: 5px;
+  }
+  .syncpill i {
+    font-size: 12px;
+  }
+}
+@media (max-width: 375px) {
+  .syncpill i {
+    display: none;
+  }
 }

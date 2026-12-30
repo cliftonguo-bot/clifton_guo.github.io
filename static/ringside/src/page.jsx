@@ -1,3 +1,4 @@
+import { Sync, notifySaved } from "./Sync";
 import { createRoot } from "react-dom/client";
 import { readLogs, readFile, commit } from "./storage";
 import { useState as state, useEffect, useRef } from "react";
@@ -64,6 +65,8 @@ import {
   goal,
   stats,
 } from "./program";
+import { menu } from "./menu.js";
+import { estimate, portions, range, portionKcal } from "./meal";
 import { analyze, photo, recognize } from "./vision";
 const tabs = [
   ["今日概览", LayoutDashboard],
@@ -267,7 +270,21 @@ export default function Page() {
     [busy, B] = state(false),
     [error, E] = state(""),
     [toast, S] = state("");
-  const dateInput = useRef();
+  const dateInput = useRef(),
+    activeModal = useRef(),
+    pendingRefresh = useRef(false);
+  activeModal.current = modal;
+  const refresh = async () => {
+    const next = await readLogs(defaults.start);
+    if (activeModal.current) pendingRefresh.current = true;
+    else L(next);
+  };
+  useEffect(() => {
+    if (!modal && pendingRefresh.current) {
+      pendingRefresh.current = false;
+      refresh().catch(() => R(-1));
+    }
+  }, [modal]);
   const p = { ...defaults, ...logs.profile },
     log = logs[day] || {},
     course = (d) => plan(d, p, logs),
@@ -327,8 +344,9 @@ export default function Page() {
       if (blob) id = crypto.randomUUID();
       const { rev = 0, ...old } = logs[d] || {},
         data = { ...old, ...(typeof patch === "function" ? patch(id) : patch) };
-      const next = await commit(d, rev, data, id, blob, deleteId);
-      L((x) => ({ ...x, [d]: { ...data, rev: next } }));
+      await commit(d, rev, data, id, blob, deleteId);
+      notifySaved();
+      L(await readLogs(defaults.start));
       close();
       S("已保存到本机");
     } catch (e) {
@@ -595,6 +613,7 @@ export default function Page() {
             ))}
           </nav>
           <div className="user">
+            <Sync Dialog={Dialog} ready={ready === 1} refresh={refresh} />
             <button
               className="icon"
               aria-label="设置"
@@ -904,7 +923,7 @@ export default function Page() {
         )}
         <footer className="row sitefoot">
           <span>
-            仅保存在本机 &nbsp; · &nbsp;{" "}
+            本机存储 · 可配对同步 &nbsp; · &nbsp;{" "}
             <a
               href="https://github.com/cliftonguo-bot/clifton_guo.github.io/tree/main/static/ringside"
               target="_blank"
@@ -1115,7 +1134,7 @@ function Popup({ modal, p, home, logs, open, save, close, busy, error, D }) {
             <>
               <b>隐私与数据</b>
               <p>
-                按北京时间分日。保存的记录、餐照和视频只留在本机当前浏览器，姿态和食物识别也在本机完成。数据不会跨设备同步。清除站点数据、退出无痕模式或存储空间不足可能导致记录丢失，请保留原始文件。共用设备上的其他使用者也可能看到记录。点开记录可改动或删除。请先征得画面内其他人的同意。
+                按北京时间分日。记录默认存于本机浏览器，识别在本机完成。点击顶部「设备同步」可配对另一台设备。同步包含餐照和视频，两端需同时在线，未配对时不会传输。清除站点数据、退出无痕模式或存储空间不足可能导致记录丢失，请保留原始文件。共用设备上的其他使用者也可能看到记录。点开记录可改动或删除。请先征得画面内其他人的同意。
               </p>
               <b>训练与恢复</b>
               <p>
@@ -1127,7 +1146,9 @@ function Popup({ modal, p, home, logs, open, save, close, busy, error, D }) {
               <b>视频与餐照</b>
               <p>
                 视频按每秒约 6
-                帧估算手腕相对肩线的高度、单臂前伸和抬腿前后的躯干位置。机位和遮挡会影响判断，无法测量真实发力。餐照只提示部分水果、蔬菜和简餐，请补充菜品、油量和份量。混合菜误差较大，以包装标签为准。
+                帧估算手腕相对肩线的高度、单臂前伸和抬腿前后的躯干位置。机位和遮挡会影响判断，无法测量真实发力。餐照在本机与内置菜品匹配，再按常见食材克数估算。范围按估值的
+                83% 至 122%
+                取整，仅示意份量误差，并非统计置信区间。模型不能称重或直接测出油量，请核对菜名与实际食量。
               </p>
               <div className="chips">
                 {[
@@ -1355,6 +1376,8 @@ function Meal({ d, log, save, index, busy, logs }) {
     [blob, F] = state(null),
     [msg, W] = state(""),
     [choices, C] = state([]),
+    [guess, G] = state(m.guess || null),
+    [baseItems, U] = state(m.items || []),
     [err, E] = state(""),
     [loading, B] = state(false);
   const input = useRef(),
@@ -1373,6 +1396,36 @@ function Meal({ d, log, save, index, busy, logs }) {
     E("");
     A(false);
   };
+
+  useEffect(
+    () => () => {
+      counter.current++;
+    },
+    [],
+  );
+  function apply(result) {
+    const next = portions(result.names);
+    if (!next.length) return;
+    G(result);
+    I(next);
+    U(next);
+    A(false);
+    E("");
+    C([]);
+  }
+  function adjust(ratio, onlyRice = false) {
+    I(
+      items.map(([key, g]) => {
+        const original = baseItems.find((x) => x[0] === key)?.[1];
+        return [
+          key,
+          (!onlyRice || key === "米饭") && original
+            ? Math.max(1, Math.round(original * ratio))
+            : g,
+        ];
+      }),
+    );
+  }
   async function select(f) {
     if (!f) return;
     const n = ++counter.current;
@@ -1380,31 +1433,81 @@ function Meal({ d, log, save, index, busy, logs }) {
     W("正在处理照片…");
     C([]);
     E("");
+    const stale = () => n !== counter.current;
     try {
       const { cv, blob } = await photo(f);
-      if (n !== counter.current) return;
+      if (stale()) return;
       F(blob);
       S(URL.createObjectURL(blob));
-      W("正在识别食物…");
+      G(null);
+      const report = (text) => {
+        if (!stale()) W(text);
+      };
+      report("正在本机识别，首次加载约 100 MB…");
+      let objects = [];
       try {
-        const names = await recognize(cv);
-        if (n === counter.current) {
-          C(names);
-          W(
-            names.length
-              ? "点击确认画面中的食物，份量可以调整。"
-              : "未识别到明确的食物，请添加食材或填写热量。",
-          );
+        objects = await recognize(cv);
+      } catch {}
+      if (stale()) return;
+      let result;
+      try {
+        result = await estimate(cv, objects, report, stale);
+      } catch {
+        if (
+          objects.length &&
+          objects.every((x) => !["西兰花", "胡萝卜"].includes(x))
+        ) {
+          result = {
+            names: objects,
+            alternatives: [],
+            uncertain: true,
+            partial: true,
+          };
         }
-      } catch (e) {
-        console.warn("Food", e.message);
-        if (n === counter.current)
-          W("自动识别不可用，照片可保存，请手选食材。");
+      }
+      if (stale()) return;
+      if (result?.names.length) {
+        if ((!items.length || (guess && !guess.sample)) && !manual) {
+          apply(result);
+          W(
+            result.partial
+              ? "仅识别出部分食物，请补充其他菜品。"
+              : result.uncertain
+                ? "有几道菜看起来相似，请核对菜名。"
+                : "请核对食材、份量与用油。",
+          );
+        } else {
+          C([
+            result,
+            ...result.alternatives.map((name) => ({
+              names: [name],
+              alternatives: [],
+              uncertain: true,
+            })),
+          ]);
+          W("已保留原有记录。点击菜名可替换食材和份量。");
+        }
+      } else {
+        const possible = [
+          ...new Set([...(result?.alternatives || []), ...objects]),
+        ];
+        C(
+          possible.map((name) => ({
+            names: [name],
+            alternatives: [],
+            uncertain: true,
+          })),
+        );
+        W(
+          result
+            ? "无法确认整餐，请选菜品或手填热量。"
+            : "模型未能加载。可更换网络重试，或用下方菜品估算。",
+        );
       }
     } catch {
-      W("请使用可读取的 JPG、PNG 或 WebP 图片。");
+      if (!stale()) W("请使用可读取的 JPG、PNG 或 WebP 图片。");
     } finally {
-      if (n === counter.current) B(false);
+      if (!stale()) B(false);
     }
   }
   const update = (value) => {
@@ -1425,6 +1528,7 @@ function Meal({ d, log, save, index, busy, logs }) {
           ...result,
           manual,
           items: manual ? [] : items,
+          guess: manual ? null : guess,
           note,
           desc:
             note.trim() ||
@@ -1482,176 +1586,301 @@ function Meal({ d, log, save, index, busy, logs }) {
             onClick={() => input.current.click()}
           >
             <ImagePlus />
-            添加餐照<small>可选 · 辅助识别部分常见食物</small>
+            拍照或添加餐照
+            <small>自动估算热量 · 本机识别 · 首次下载约 100 MB</small>
           </button>
         )}
         {msg && <small role="status">{msg}</small>}
-        {choices.length > 0 && (
+        {loading && (
+          <button
+            type="button"
+            className="plain"
+            onClick={() => {
+              counter.current++;
+              B(false);
+              W("已停止估算，可以手动记录。");
+            }}
+          >
+            跳过识别，手动填写
+          </button>
+        )}
+        {!!choices.length && (
           <div className="chips">
-            {choices.map((n) => (
+            {choices.map((option) => (
               <button
                 type="button"
-                key={n}
+                key={option.names.join(" ")}
                 onClick={() => {
-                  addFoods([n]);
-                  C(choices.filter((x) => x !== n));
+                  apply(option);
+                  W("请核对食材和份量。");
                 }}
               >
-                + {n}
+                {option.names.join(" + ")} · {portionKcal(option.names)} kcal
               </button>
             ))}
           </div>
         )}
-        <div className="seg">
-          {["食物估算", "手动填写"].map((n, i) => (
-            <button
-              key={n}
-              type="button"
-              className={!!i === manual ? "on" : ""}
-              onClick={() => {
-                if (i && !manual && items.length) {
-                  K(result.kcal);
-                  P(result.protein);
-                }
-                A(!!i);
-                E("");
-              }}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        {manual ? (
-          <div className="fields">
-            <Field
-              name="热量"
-              suffix="kcal"
-              v={kc}
-              on={K}
-              required
-              max={15000}
-              step={0.1}
-            />
-            <Field
-              name="蛋白质"
-              suffix="g"
-              v={pr}
-              on={P}
-              max={500}
-              step={0.1}
-              hint="可选"
-            />
-          </div>
-        ) : (
-          <>
-            <div className="chips">
-              {last && (
-                <button
-                  type="button"
-                  onClick={() => I(logs[last].meals[index].items)}
-                >
-                  沿用上次
-                </button>
-              )}
-              {Object.keys(presets).map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => addFoods(presets[n])}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-            <div>
-              <input
-                type="search"
-                placeholder="搜索食物，如米饭、鸡蛋、牛奶"
-                value={q}
-                onChange={(e) => Q(e.target.value)}
-              />
-              <div className="foodchips">
-                {Object.keys(food)
-                  .filter((n) => n.includes(q.trim()))
-                  .map((n) => (
-                    <button
-                      className="plain"
-                      key={n}
-                      type="button"
-                      onClick={() => addFoods([n])}
-                    >
-                      <Plus />
-                      {n}
-                    </button>
-                  ))}
-                {!Object.keys(food).some((n) => n.includes(q.trim())) && (
-                  <small>暂无匹配项，可切换到手动填写。</small>
-                )}
-              </div>
-            </div>
-            <div>
-              {items.map(([name, g], i) => (
-                <div className="ing" key={i}>
-                  <b>{name}</b>
-                  <div>
-                    <input
-                      type="number"
-                      required
-                      aria-label={name + "份量"}
-                      min={1}
-                      max={4000}
-                      value={g}
-                      onChange={(e) =>
-                        I(
-                          items.map((x, j) =>
-                            j === i ? [name, e.target.value] : x,
-                          ),
-                        )
-                      }
-                    />
-                    {[
-                      "牛奶",
-                      "拿铁",
-                      "豆浆",
-                      "奶茶",
-                      "果汁",
-                      "黑咖啡",
-                    ].includes(name)
-                      ? "ml"
-                      : "g"}
-                  </div>
-                  <span>{sums([items[i]]).kcal} kcal</span>
-                  <button
-                    type="button"
-                    className="icon"
-                    aria-label={"移除" + name}
-                    onClick={() => I(items.filter((_, j) => j !== i))}
-                  >
-                    <X />
-                  </button>
-                </div>
-              ))}
+        {!manual && guess && items.length > 0 && (
+          <div className="estimation">
+            <small>
+              {guess.sample ? "菜品估算" : "照片初判"} ·{" "}
+              {guess.names.join(" + ")}
+            </small>
+            <div className="row">
+              <strong>约 {Math.round(result.kcal / 10) * 10} kcal</strong>
+              <b>蛋白质 {Math.round(result.protein)} g</b>
             </div>
             <small>
-              请确认实际份量。米饭、肉和鱼按熟重，燕麦按干重，鸡蛋 1 个约 50
-              g。另计烹调油和酱料。
+              粗略范围 {range(result.kcal).join("–")} kcal ·
+              以常见份量为起点，用油和份量请核对
             </small>
-          </>
+            <div className="chips">
+              {items.some((x) => x[0] === "米饭") && (
+                <button type="button" onClick={() => adjust(0.5, true)}>
+                  米饭吃一半
+                </button>
+              )}
+              {[
+                [0.5, "半份"],
+                [0.75, "吃了 ¾"],
+                [1, "整份"],
+              ].map(([r, l]) => (
+                <button type="button" key={l} onClick={() => adjust(r)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            {!!guess.alternatives?.length && (
+              <details>
+                <summary>菜名不对？换一个</summary>
+                <div className="chips">
+                  {guess.alternatives.map((name) => (
+                    <button
+                      type="button"
+                      key={name}
+                      onClick={() =>
+                        apply({
+                          names: [
+                            name,
+                            ...guess.names.slice(1).filter((v) => v !== name),
+                          ],
+                          alternatives: [
+                            guess.names[0],
+                            ...guess.alternatives.filter((v) => v !== name),
+                          ],
+                          uncertain: true,
+                        })
+                      }
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
         )}
-        <Field
-          name="备注"
-          v={note}
-          type="text"
-          on={N}
-          hint="餐食名称、做法或饮料"
-        />
-        <div className="row result">
-          <b>{fmt(result.kcal)} kcal</b>
-          <small>
-            蛋白质{" "}
-            {result.protein == null ? "未填" : fmt(result.protein) + " g"}
-          </small>
-        </div>
+        <fieldset className="mealinputs" disabled={loading}>
+          <div className="seg">
+            {["食物估算", "手动填写"].map((n, i) => (
+              <button
+                key={n}
+                type="button"
+                className={!!i === manual ? "on" : ""}
+                onClick={() => {
+                  if (i && !manual && items.length) {
+                    K(result.kcal);
+                    P(result.protein);
+                  }
+                  A(!!i);
+                  E("");
+                }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          {manual ? (
+            <div className="fields">
+              <Field
+                name="热量"
+                suffix="kcal"
+                v={kc}
+                on={K}
+                required
+                max={15000}
+                step={0.1}
+              />
+              <Field
+                name="蛋白质"
+                suffix="g"
+                v={pr}
+                on={P}
+                max={500}
+                step={0.1}
+                hint="可选"
+              />
+            </div>
+          ) : (
+            <>
+              <div className="chips">
+                {last && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      I(logs[last].meals[index].items);
+                      G(null);
+                      E("");
+                    }}
+                  >
+                    沿用上次
+                  </button>
+                )}
+                {!items.length && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      apply({
+                        names: ["肉末茄子饭", "蒜蓉西兰花"],
+                        alternatives: [],
+                        sample: true,
+                      });
+                      W("已按常见份量估算，请核对下方克数。");
+                    }}
+                  >
+                    茄子饭配西兰花
+                  </button>
+                )}
+                {Object.keys(presets).map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    onClick={() => addFoods(presets[n])}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <div>
+                <input
+                  type="search"
+                  placeholder="搜索食物，如米饭、鸡蛋、牛奶"
+                  value={q}
+                  onChange={(e) => Q(e.target.value)}
+                />
+                <div className="foodchips">
+                  {q.trim() &&
+                    menu
+                      .filter(
+                        ([name, , recipe]) =>
+                          recipe &&
+                          name.includes(q.trim()) &&
+                          !Object.hasOwn(food, name),
+                      )
+                      .map(([name]) => (
+                        <button
+                          type="button"
+                          key={name}
+                          className="plain"
+                          onClick={() => {
+                            if (!items.length)
+                              apply({
+                                names: [name],
+                                alternatives: [],
+                                sample: true,
+                              });
+                            else I([...items, ...portions([name])]);
+                            Q("");
+                            E("");
+                          }}
+                        >
+                          <Plus />
+                          {name} · {portionKcal([name])} kcal
+                        </button>
+                      ))}
+                  {Object.keys(food)
+                    .filter((n) => n.includes(q.trim()))
+                    .map((n) => (
+                      <button
+                        className="plain"
+                        key={n}
+                        type="button"
+                        onClick={() => addFoods([n])}
+                      >
+                        <Plus />
+                        {n}
+                      </button>
+                    ))}
+                  {!Object.keys(food).some((n) => n.includes(q.trim())) &&
+                    !menu.some(([n, , r]) => r && n.includes(q.trim())) && (
+                      <small>暂无匹配项，可切换到手动填写。</small>
+                    )}
+                </div>
+              </div>
+              <div>
+                {items.map(([name, g], i) => (
+                  <div className="ing" key={i}>
+                    <b>{name}</b>
+                    <div>
+                      <input
+                        type="number"
+                        required
+                        aria-label={name + "份量"}
+                        min={1}
+                        max={4000}
+                        value={g}
+                        onChange={(e) =>
+                          I(
+                            items.map((x, j) =>
+                              j === i ? [name, e.target.value] : x,
+                            ),
+                          )
+                        }
+                      />
+                      {[
+                        "牛奶",
+                        "拿铁",
+                        "豆浆",
+                        "奶茶",
+                        "果汁",
+                        "黑咖啡",
+                      ].includes(name)
+                        ? "ml"
+                        : "g"}
+                    </div>
+                    <span>{sums([items[i]]).kcal} kcal</span>
+                    <button
+                      type="button"
+                      className="icon"
+                      aria-label={"移除" + name}
+                      onClick={() => I(items.filter((_, j) => j !== i))}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <small>
+                请确认实际份量。米饭、肉和鱼按熟重，燕麦按干重，鸡蛋 1 个约 50
+                g。另计烹调油和酱料。
+              </small>
+            </>
+          )}
+          <Field
+            name="备注"
+            v={note}
+            type="text"
+            on={N}
+            hint="餐食名称、做法或饮料"
+          />
+          <div className="row result">
+            <b>{fmt(result.kcal)} kcal</b>
+            <small>
+              蛋白质{" "}
+              {result.protein == null ? "未填" : fmt(result.protein) + " g"}
+            </small>
+          </div>
+        </fieldset>
         {err && <div className="error">{err}</div>}
       </div>
       <End
@@ -1921,7 +2150,7 @@ function Clip({ d, log, save, modal, busy }) {
             placeholder="比如右中扫踢落地后，先站稳再接拳"
           />
         </label>
-        <small>视频在本机分析，保存后仅留在当前浏览器。</small>
+        <small>视频在本机分析。配对后，保存的原片也会同步至另一台设备。</small>
       </div>
       <End
         busy={busy}
