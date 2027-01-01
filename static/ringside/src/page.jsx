@@ -1,3 +1,4 @@
+import { ReviewBoard, ReviewImport, Points, Compare } from "./Review.jsx";
 import { Sync, notifySaved } from "./Sync";
 import { createRoot } from "react-dom/client";
 import { readLogs, readFile, commit } from "./storage";
@@ -332,7 +333,23 @@ export default function Page() {
     M(null);
     E("");
   };
-  async function save(d, patch, blob, deleteId) {
+  useEffect(() => {
+    const request = () => {
+      if (ready === 1 && !modal && window.location.hash === "#import") {
+        nav(2);
+        open("import");
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+      }
+    };
+    request();
+    window.addEventListener("hashchange", request);
+    return () => window.removeEventListener("hashchange", request);
+  }, [ready, modal]);
+  async function save(d, patch, blob, deleteId, extras) {
     if (ready !== 1) {
       E("记录尚未读取，请刷新重试");
       return;
@@ -344,11 +361,15 @@ export default function Page() {
       if (blob) id = crypto.randomUUID();
       const { rev = 0, ...old } = logs[d] || {},
         data = { ...old, ...(typeof patch === "function" ? patch(id) : patch) };
-      await commit(d, rev, data, id, blob, deleteId);
+      await commit(d, rev, data, id, blob, deleteId, extras);
       notifySaved();
       L(await readLogs(defaults.start));
       close();
-      S("已保存到本机");
+      if (extras) {
+        D(d);
+        nav(2);
+      }
+      S(extras ? "复盘已导入本机" : "已保存到本机");
     } catch (e) {
       E(
         e.name === "QuotaExceededError"
@@ -362,9 +383,28 @@ export default function Page() {
   const detail = (d) => open("detail", {}, d);
   const [level, msg] = recommendation(c, logs),
     [nextLevel, nextTip] = recommendation(tom, logs);
+  const recentReview = Object.keys(logs)
+    .sort()
+    .reverse()
+    .find((d) => logs[d]?.clips?.some((v) => v.review));
+  const reviews = (log.clips || []).filter((v) => v.review);
   const clips = log.clips || [],
     last = clips.at(-1),
-    focus = last?.focus || last?.report?.watch?.[0]?.[1];
+    priorReview = Object.keys(logs)
+      .sort()
+      .reverse()
+      .find(
+        (d) =>
+          d <= day && diff(day, d) < 14 && logs[d].clips?.some((c) => c.review),
+      ),
+    focus =
+      last?.focus ||
+      last?.report?.watch?.[0]?.[1] ||
+      (priorReview &&
+        logs[priorReview].clips
+          .slice()
+          .reverse()
+          .find((c) => c.review)?.focus);
   const week = Array.from({ length: 7 }, (_, i) => course(add(day, i - c.i))),
     siteDate = day === home;
   const rel =
@@ -490,6 +530,38 @@ export default function Page() {
         </button>
       }
     >
+      {recentReview && (tab !== 2 || day !== recentReview) && (
+        <button
+          className="rv-jump"
+          onClick={() => {
+            D(recentReview);
+            nav(2);
+          }}
+        >
+          <span>
+            <small>最近复盘 · {recentReview}</small>
+            <b>
+              {
+                logs[recentReview].clips
+                  .slice()
+                  .reverse()
+                  .find((v) => v.review).review.cue
+              }
+            </b>
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      {tab === 2 && (
+        <button
+          className="btn outline wide rv-import"
+          onClick={() => open("import")}
+          disabled={ready !== 1}
+        >
+          <NotebookPen />
+          导入复盘包
+        </button>
+      )}
       {(!clips.length || tab === 2) && (
         <button
           className="drop"
@@ -523,9 +595,10 @@ export default function Page() {
               <Play fill="white" />
             </span>
             <span>
-              <b>{v.mode}</b>
+              <b>{v.review?.title || v.mode}</b>
               <small>
-                {v.focus ||
+                {v.review?.lead ||
+                  v.focus ||
                   v.report?.watch?.[0]?.[1] ||
                   v.report?.good?.[0]?.[1] ||
                   "慢放与复盘笔记"}
@@ -853,19 +926,30 @@ export default function Page() {
           </>
         )}
         {tab === 2 && (
-          <div className="grid">
+          <div className={reviews.length ? "grid rv-grid" : "grid"}>
             {videoCard}
-            <Section title="复盘提示" icon={NotebookPen}>
-              <small>左右直拳与右中扫踢</small>
-              <Box title="值得保留" icon={Check} tone="positive">
-                <p>
-                  左直拳接右直拳时，留意另一只手有没有停在脸侧。记下最稳定的一组。
-                </p>
-              </Box>
-              <Box title="下一组先看回位">
-                <p>先放慢，看看扫踢落地后，能不能不多垫一步就接下一拳。</p>
-              </Box>
-            </Section>
+            {reviews.length ? (
+              <Section title="本组复盘" icon={NotebookPen}>
+                <ReviewBoard
+                  clips={reviews}
+                  onJump={(v, t, compare = false) =>
+                    open("clip", { clip: v, seek: t, compare })
+                  }
+                />
+              </Section>
+            ) : (
+              <Section title="复盘提示" icon={NotebookPen}>
+                <small>左右直拳与右中扫踢</small>
+                <Box title="值得保留" icon={Check} tone="positive">
+                  <p>
+                    左直拳接右直拳时，留意另一只手有没有停在脸侧。记下最稳定的一组。
+                  </p>
+                </Box>
+                <Box title="下一组先看回位">
+                  <p>先放慢，看看扫踢落地后，能不能不多垫一步就接下一拳。</p>
+                </Box>
+              </Section>
+            )}
           </div>
         )}
         {tab === 3 && (
@@ -938,11 +1022,28 @@ export default function Page() {
           </button>
         </footer>
       </main>
-      {modal && (
-        <Popup
-          key={modal.kind + modal.d}
-          {...{ modal, p, home, logs, open, save, close, busy, error, D }}
-        />
+      {modal?.kind === "import" ? (
+        <Dialog
+          title="导入训练复盘"
+          sub="视频、时间标记与下次训练重点"
+          {...{ close, busy, error }}
+        >
+          <ReviewImport
+            {...{ logs, save, busy }}
+            view={(d) => {
+              close();
+              D(d);
+              nav(2);
+            }}
+          />
+        </Dialog>
+      ) : (
+        modal && (
+          <Popup
+            key={modal.kind + modal.d}
+            {...{ modal, p, home, logs, open, save, close, busy, error, D }}
+          />
+        )
       )}
       {toast && (
         <div role="status" className="toast">
@@ -999,7 +1100,8 @@ function Popup({ modal, p, home, logs, open, save, close, busy, error, D }) {
     session: "训练打卡",
     detail: c.title,
     meal: meals[index] + "打卡",
-    clip: modal.clip ? "视频复盘" : "添加训练视频",
+    clip:
+      modal.clip?.review?.title || (modal.clip ? "视频复盘" : "添加训练视频"),
     tips: "拍摄建议",
     help: "数据与使用说明",
   }[kind];
@@ -1903,7 +2005,7 @@ function Clip({ d, log, save, modal, busy }) {
     [note, N] = state(old?.note || ""),
     [run, U] = state(""),
     [error, E] = state(""),
-    [rate, V] = state(1);
+    [rate, V] = state(modal.seek != null ? 0.5 : 1);
   const input = useRef(),
     video = useRef(),
     abort = useRef();
@@ -1967,7 +2069,7 @@ function Clip({ d, log, save, modal, busy }) {
     save(
       d,
       (id) => {
-        const item = { id: id || old?.id, mode, note, focus, report };
+        const item = { ...old, id: id || old?.id, mode, note, focus, report };
         return {
           clips: old
             ? log.clips.map((v) => (v.id === old.id ? item : v))
@@ -2018,6 +2120,12 @@ function Clip({ d, log, save, modal, busy }) {
           <>
             <video
               className="movie"
+              onLoadedMetadata={(e) => {
+                if (modal.seek != null) {
+                  e.currentTarget.currentTime = Math.max(0, modal.seek - 1);
+                  e.currentTarget.playbackRate = 0.5;
+                }
+              }}
               ref={video}
               src={src}
               preload="metadata"
@@ -2051,6 +2159,27 @@ function Clip({ d, log, save, modal, busy }) {
                 </button>
               )}
             </div>
+            {old?.review && (
+              <>
+                <Compare
+                  src={src}
+                  clip={old}
+                  main={video}
+                  initial={modal.compare}
+                />
+                <Points
+                  clip={old}
+                  onJump={(_, t) => {
+                    const el = video.current;
+                    el.pause();
+                    el.playbackRate = 0.5;
+                    V(0.5);
+                    el.currentTime = Math.max(0, t - 1);
+                    el.scrollIntoView({ block: "center" });
+                  }}
+                />
+              </>
+            )}
             {run ? (
               <div className="row" role="status">
                 <span>{run}</span>

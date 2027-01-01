@@ -57,7 +57,15 @@ export async function readFile(id) {
     req.onerror = () => reject(req.error);
   });
 }
-export async function commit(key, rev, data, id, file, remove) {
+export async function commit(
+  key,
+  rev,
+  data,
+  id,
+  file,
+  remove,
+  extraFiles = [],
+) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["days", "files"], "readwrite");
@@ -73,6 +81,7 @@ export async function commit(key, rev, data, id, file, remove) {
       }
       try {
         if (file) files.add(file.slice(0, file.size, file.type), id);
+        for (const [fileId, media] of extraFiles) files.add(media, fileId);
         if (remove) files.delete(remove);
         const updated = mark(key, current.result?.data || {}, data);
         days.put({ key, data: { ...updated, rev: rev + 1 } });
